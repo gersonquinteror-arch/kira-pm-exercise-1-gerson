@@ -8,7 +8,7 @@
 
 ## 📊 Google Sheet (public, read-access)
 
-**`<PASTE_SHEET_LINK_HERE>`**
+**https://docs.google.com/spreadsheets/d/1JEqgNnEIALUMpzShiZQT-9pYqrldaHss9nLpL9NTdq4/edit**
 
 Tabs:
 - `Per-Txn Reconciliation` — every txn, expected fee, recorded fee, delta, status, gap flags
