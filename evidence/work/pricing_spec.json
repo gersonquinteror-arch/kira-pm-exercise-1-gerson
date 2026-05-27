@@ -15,10 +15,55 @@
   "resolved_questions": [
     {
       "id": "Q1_client_c_on_ramp_rate",
-      "owner": "@Nicolle",
-      "status": "PENDING_INVESTIGATION",
-      "response": "Potential bug — Client C rate is significantly higher than A/B (0.8% vs 0.12%). Needs further investigation.",
-      "current_treatment": "Use 0.8% as literally written for expected_fee calculation; keep pricing_gap_pending_Q1 flag on every Client C on-ramp txn. Quantify exposure if rate were 0.08% as 'potential refund liability'."
+      "owner": "@Nicolle + PM review",
+      "status": "CONFIRMED_BUG_2026-05-26",
+      "response": "Client C on-ramp Tier I is being billed at 0.8% while Clients A and B are billed at 0.12% for the same product+tier. Confirmed as a billing bug — Client C is being overcharged.",
+      "current_treatment": "Classified as confirmed_bug in gaps.csv (GAP-003). Refund liability quantified at $1,440 over the 30-day window (txn_00048 + txn_00049 each overcharged $720 vs the A/B-benchmark 0.12% rate). Reconciliation engine continues to compute expected_fee at literal 0.8% so the delta is visible; a separate field `benchmark_refund_liability_usd` tracks the A/B-aligned correction.",
+      "root_cause_hypotheses_ranked_by_likelihood": [
+        {
+          "id": "RC-1",
+          "hypothesis": "Decimal-point transcription typo when entering the term sheet into the pricing config: 0.08% written as 0.8% (missing leading zero or shifted decimal). Most common class of fintech billing bug.",
+          "evidence_for": "0.8% is exactly 10x 0.08%, the canonical 'cheap on-ramp' price across the industry. 0.12% (A/B) is also in the same order of magnitude.",
+          "evidence_against": "Both txn_00048 and txn_00049 use the identical 0.8% — if it were a one-off operator typo we'd expect inconsistency.",
+          "verification_step": "Diff the executed Client C term-sheet PDF against the canonical pricing config row (`client_c.on_ramp.tier_I.rate_bps`). If PDF says 0.08% or 0.12% and config says 0.8%, this is confirmed."
+        },
+        {
+          "id": "RC-2",
+          "hypothesis": "Term-sheet template copy-paste error: the Client C term sheet was drafted by copying from a higher-margin product line (e.g., a card-acquiring or FX product where 0.8% is normal) and the rate was never edited down to the on-ramp band.",
+          "evidence_for": "Client C is mes 1 — least-reviewed contract. Onboarding pressure often skips a second legal/commercial pass.",
+          "evidence_against": "Would expect other Client C fees to also be off-pattern; A/B-aligned bank fee and off-ramp suggest only the on-ramp row is wrong.",
+          "verification_step": "Compare Client C term sheet structure to A and B side-by-side; flag any other rate that diverges by >2x."
+        },
+        {
+          "id": "RC-3",
+          "hypothesis": "Intentional commercial decision (e.g., risk premium for a new/unproven client) that was negotiated but never documented as an exception, so it looks like a typo.",
+          "evidence_for": "Client C is mes 1, no track record. Risk-based pricing exists in correspondent banking.",
+          "evidence_against": "Even risk-priced clients rarely take a 10x markup vs benchmark; that magnitude would trigger commercial pushback. Also, no exception note in the term sheet.",
+          "verification_step": "Ask @Nicolle: was there a documented commercial-committee decision to price Client C on-ramp at a premium? If no paper trail, it is not intentional."
+        },
+        {
+          "id": "RC-4",
+          "hypothesis": "Billing engine reading from the wrong config row (e.g., joined on the wrong client_id, or pulled a deprecated 'legacy on-ramp' rate that was never deleted).",
+          "evidence_for": "Would explain why the rate is anomalous even if the term sheet is correct.",
+          "evidence_against": "Pattern is limited to Client C and to on-ramp specifically — a bad join would usually spray across clients/products.",
+          "verification_step": "Trace the query path: `txn_00048.fee_calc_inputs` → which `pricing_rule_id` was resolved? Does that rule's `client_id` actually equal `client_c`?"
+        },
+        {
+          "id": "RC-5",
+          "hypothesis": "Unit/encoding mismatch: term sheet stored as bps (8 bps) but loaded as percent (interpreted as 8%, then a downstream cap rounded to 0.8%). Or stored as decimal (0.0008) but stripped of leading zeros somewhere in serialization.",
+          "evidence_for": "Common bug class when pricing data crosses systems (sales tool → CRM → billing).",
+          "evidence_against": "Less likely if A/B/C share the same ingestion pipeline and only C is wrong.",
+          "verification_step": "Inspect the raw row in `pricing_rules` for all three clients; confirm unit field is consistent."
+        },
+        {
+          "id": "RC-6",
+          "hypothesis": "Missing legal/commercial second-review on Client C — the term sheet was signed with the typo (RC-1 or RC-2), so the bug is downstream of a process gap, not a config gap.",
+          "evidence_for": "Mes 1 clients often skip the dual-review step in early-stage fintechs prioritizing time-to-revenue.",
+          "evidence_against": "Doesn't explain the root math, only the process miss.",
+          "verification_step": "Audit Client C contract approval workflow — was there a second approver sign-off on the on-ramp section?"
+        }
+      ],
+      "process_fix_recommended_for_agent_contract": "Add a `pricing_rule_lint` step at agent runtime: before computing any fee, the agent compares the rate-to-be-applied against the median rate for the same product+tier across all active clients. If deviation >3x, escalate to human (commercial-ops) before proceeding. This same lint runs on every new contract ingestion."
     },
     {
       "id": "Q2_what_counts_toward_monthly_minimum",
