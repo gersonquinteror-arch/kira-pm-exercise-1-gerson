@@ -128,7 +128,7 @@ Posted in `#gerson-pm-challenge`. Full Q&A reconstruction in [evidence/ai/outrea
 
 | Q | Owner | Resolution | Impact |
 |---|---|---|---|
-| Q1 — Client C on-ramp 0.8% real or typo? | @Nicolle | PENDING — likely bug, investigating | $1,440 refund liability if typo |
+| Q1 — Client C on-ramp 0.8% real or typo? | @Nicolle + PM review | **CONFIRMED BUG (2026-05-26)** — see GAP-003 root-cause analysis | $1,440 refund liability to Client C |
 | Q2 — What counts toward monthly minimum? | @Nicolle | VA + pass-through + ramps + SWIFT + bank_platform; **excl. onboarding** | $0 today, critical for low-activity months |
 | Q3 — Tier-blending scope? | @Nicolle | **Inbound volume only** (VA bank fee). Ramps are per-txn flat at start-of-txn tier | $0 in sample, fixes spec for high-volume months |
 | Q4 — rail=`wire` + failed txn fee policy | @Diego | Document as issue (don't auto-resolve). Failed = no extra fee | txn_00008 → DATA_GAP, txn_00014 → match |

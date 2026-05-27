@@ -298,7 +298,7 @@
           "tier_blended": false,
           "blending_rule": "per_txn_flat_at_start_of_txn_tier",
           "tiers_usd_as_written": [
-            { "min": 0,        "max": 15000000, "rate": 0.0080, "flag": "PENDING_Q1_likely_bug_vs_0.0008" },
+            { "min": 0,        "max": 15000000, "rate": 0.0080, "flag": "CONFIRMED_BUG_GAP-003_overcharge_vs_AB_benchmark_0.0012_or_intended_0.0008" },
             { "min": 15000000, "max": 30000000, "rate": 0.0006 },
             { "min": 30000000, "max": null,     "rate": 0.0004 }
           ]

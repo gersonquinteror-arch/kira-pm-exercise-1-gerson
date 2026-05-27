@@ -139,7 +139,7 @@ This is the part the rubric explicitly grades ("iterating with the model, not co
 
 **Ranking discipline (per CLAUDE.md rule "rank by revenue impact, not by ease"):**
 - $6,000 schema gap (Client B disbursement) ranks above $565 pricing gap (Client A overcharge) even though the schema fix is harder.
-- $1,440 *potential* refund liability (Client C 0.8% pending) ranks #2 because it's still owed if confirmed.
+- $1,440 refund liability (Client C 0.8% — confirmed bug on 2026-05-26 after PM review; see GAP-003 root-cause analysis) ranks #2 because it's a real client-side overcharge.
 - $0-impact ambiguity gaps (10, 11, 12) ranked last but still listed — they prevent future regression.
 
 ---

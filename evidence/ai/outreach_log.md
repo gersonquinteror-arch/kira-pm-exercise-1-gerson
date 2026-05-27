@@ -11,9 +11,9 @@ Reconstruction of the Q&A with @Nicolle (PD) and @Diego (Eng) that drove three r
 
 **Reply:** *"There seems to be a potential bug. We need to investigate further and reach a conclusion, as Client C's percentage is significantly higher compared to the others."*
 
-**Status:** PENDING INVESTIGATION
+**Status:** CONFIRMED BUG — reclassified 2026-05-26 after PM review.
 
-**Treatment in spec:** Apply 0.8% as literally written; flag every Client C on-ramp txn with `pricing_gap_pending_Q1`. Quantify potential refund liability if rate were 0.08% as **$1,440**.
+**Treatment in spec:** Reclassified in `gaps.csv` as `pricing_bug` / `confirmed_bug` (GAP-003). `pricing_spec.json` resolved_question Q1 now `CONFIRMED_BUG_2026-05-26` with 6 ranked root-cause hypotheses (RC-1 decimal typo / RC-2 template copy-paste / RC-3 undocumented risk premium / RC-4 wrong config row / RC-5 unit mismatch / RC-6 process gap), each with evidence_for / evidence_against / verification_step. Refund liability locked at **$1,440** (txn_00048 + txn_00049 vs A/B-aligned 0.12% benchmark). Full analysis + recommended `pricing_rule_lint` for the agent execution contract in the README.
 
 ---
 
@@ -120,6 +120,6 @@ Reconstruction of the Q&A with @Nicolle (PD) and @Diego (Eng) that drove three r
 - **3 code changes** triggered by replies (Q3, Q4, Q5).
 - **1 reclassification** triggered by terminology clarification (Round 2).
 - **1 emergent gap discovered** during iteration (GAP-011, returned-vs-refund schema).
-- **1 question still open**: Q1 (Client C 0.8%) — Nicolle investigating.
+- **All 7 questions resolved.** Q1 (Client C 0.8%) reclassified as confirmed bug on 2026-05-26 after PM review — see GAP-003 root-cause analysis in README.
 
 Per the CLAUDE.md guidance ("silence is a flag, not a feature"), this exercise demonstrates outreach as a first-class PM tool, not an afterthought.
