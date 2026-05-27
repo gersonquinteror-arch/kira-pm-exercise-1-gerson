@@ -1,0 +1,4 @@
+client_id,va_inbound_volume_usd,on_ramp_volume_usd,off_ramp_std_volume_usd,off_ramp_swift_volume_usd,pass_through_fees_usd,va_bank_fee_usd,va_bank_fee_source,on_ramp_fees_usd,off_ramp_std_fees_usd,off_ramp_swift_fees_usd,onboarding_usd,bank_platform_fee_usd,subtotal_pre_floor_usd,monthly_min_floor_usd,counts_toward_floor_usd,monthly_min_topup_usd,total_kira_revenue_usd,reserve_held_not_revenue_usd
+client_a,20650000.0,8000000.0,3700000.0,800000.0,109.1,15955.0,"from fee_disbursement (expected, tier-blended)",9600.0,5550.0,2000.0,0,0,33214.1,13995,33214.1,0.0,33214.1,0
+client_b,12000000.0,3000000.0,1000000.0,0.0,77.5,6000.0,"computed (intro flat 0.05% on $12,000,000)",1500.0,500.0,0,0,0,8077.5,4995,8077.5,0.0,8077.5,9995
+client_c,540000.0,200000.0,50000.0,0.0,17.35,864.0,"computed (tier-blended on $540,000)",1600.0,60.0,0,995,0,3536.35,0,2541.35,0.0,3536.35,0

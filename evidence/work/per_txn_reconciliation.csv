@@ -1,0 +1,51 @@
+transaction_id,created_at,client_id,product_line,transaction_type,rail,status,amount_source,currency_source,currency_destination,recorded_fee,expected_fee,delta_usd,reconcile_status,gap_flags,notes
+txn_00001,2026-04-25,client_a,pass_through,inbound_deposit,wire_domestic,completed,3500000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00002,2026-04-27,client_a,pass_through,inbound_deposit,ach_standard,completed,1200000.0,USD,USD,0.4,0.4,0.0,MATCH,,
+txn_00003,2026-04-29,client_a,pass_through,inbound_deposit,fednow,completed,400000.0,USD,USD,0.6,0.6,0.0,MATCH,,
+txn_00017,2026-04-30,client_a,on_ramp,on_ramp,,completed,2000000.0,USD,USDC,2400.0,2400.0,0.0,MATCH,,
+txn_00004,2026-05-01,client_a,pass_through,inbound_deposit,wire_domestic,completed,2800000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00005,2026-05-02,client_a,pass_through,inbound_deposit,ach_same_day,completed,600000.0,USD,USD,0.75,0.75,0.0,MATCH,,
+txn_00021,2026-05-03,client_a,off_ramp_standard,off_ramp,,completed,1000000.0,USDC,USD,1500.0,1500.0,0.0,MATCH,,
+txn_00006,2026-05-04,client_a,pass_through,inbound_deposit,wire_international,completed,2200000.0,USD,USD,30.0,30.0,0.0,MATCH,,
+txn_00018,2026-05-05,client_a,on_ramp,on_ramp,,completed,1500000.0,USD,USDC,1800.0,1800.0,0.0,MATCH,,
+txn_00007,2026-05-06,client_a,pass_through,inbound_deposit,ach_standard,completed,1000000.0,USD,USD,0.4,0.4,0.0,MATCH,,
+txn_00008,2026-05-08,client_a,pass_through,inbound_deposit,wire,completed,3000000.0,USD,USD,15.0,,,DATA_GAP,schema_gap_rail_enum_unresolved_Q4,rail='wire' unresolved per Q4 — do not auto-resolve; flag and review
+txn_00009,2026-05-09,client_a,pass_through,inbound_deposit,ach_same_day,completed,500000.0,USD,USD,0.75,0.75,0.0,MATCH,,
+txn_00022,2026-05-10,client_a,off_ramp_standard,off_ramp,,completed,1500000.0,USDC,USD,2250.0,2250.0,0.0,MATCH,,
+txn_00010,2026-05-11,client_a,pass_through,inbound_deposit,wire_international,completed,1800000.0,USD,USD,15.0,30.0,-15.0,UNDERCHARGE,,
+txn_00019,2026-05-12,client_a,on_ramp,on_ramp,,completed,2500000.0,USD,USDC,3000.0,3000.0,0.0,MATCH,,
+txn_00011,2026-05-13,client_a,pass_through,inbound_deposit,ach_standard,completed,900000.0,USD,USD,0.4,0.4,0.0,MATCH,,
+txn_00012,2026-05-14,client_a,pass_through,inbound_deposit,fednow,completed,250000.0,USD,USD,,0.6,,MISSING_FEE,data_quality_gap_missing_fee,
+txn_00013,2026-05-15,client_a,pass_through,inbound_deposit,wire_domestic,completed,2500000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00025,2026-05-15,client_a,va_bank_fee,fee_disbursement,,completed,0.0,,,16520.0,15955.0,565.0,OVERCHARGE,,"tier-blended on VA volume $20,650,000.00"
+txn_00023,2026-05-16,client_a,off_ramp_swift,off_ramp_swift,,completed,800000.0,USDC,USD,2000.0,2000.0,0.0,MATCH,,
+txn_00014,2026-05-17,client_a,pass_through,inbound_deposit,wire_international,failed,1200000.0,USD,USD,0.0,0.0,0.0,MATCH,,failed txn -> expected_fee=0 per Q4; excluded from VA volume
+txn_00020,2026-05-18,client_a,on_ramp,on_ramp,,completed,2000000.0,USD,USDC,2400.0,2400.0,0.0,MATCH,,
+txn_00015,2026-05-19,client_a,pass_through,inbound_deposit,fednow,completed,300000.0,USD,USD,0.6,0.6,0.0,MATCH,,
+txn_00024,2026-05-20,client_a,off_ramp_standard,off_ramp,,completed,1200000.0,USDC,USD,1800.0,1800.0,0.0,MATCH,,
+txn_00016,2026-05-21,client_a,refund,refund,ach_standard,completed,-300000.0,USD,USD,-0.4,-0.4,0.0,MATCH,,refund = customer did not proceed; pass-through reversed (Q5)
+txn_00026,2026-04-26,client_b,pass_through,inbound_deposit,wire_domestic,completed,2000000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00027,2026-04-28,client_b,pass_through,inbound_deposit,ach_same_day,completed,700000.0,USD,USD,0.75,0.75,0.0,MATCH,,
+txn_00034,2026-04-29,client_b,on_ramp,on_ramp,,completed,800000.0,USD,USDC,400.0,400.0,0.0,MATCH,,intro window flat Tier II
+txn_00028,2026-05-01,client_b,pass_through,inbound_deposit,fednow,completed,350000.0,USD,USD,0.6,0.6,0.0,MATCH,,
+txn_00029,2026-05-03,client_b,pass_through,inbound_deposit,wire_domestic,completed,2500000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00038,2026-05-05,client_b,off_ramp_standard,off_ramp,,completed,500000.0,USDC,USD,250.0,250.0,0.0,MATCH,,intro window flat Tier II
+txn_00035,2026-05-06,client_b,on_ramp,on_ramp,,completed,1200000.0,USD,USDC,600.0,600.0,0.0,MATCH,,intro window flat Tier II
+txn_00030,2026-05-07,client_b,pass_through,inbound_deposit,wire_international,completed,1500000.0,USD,USD,30.0,30.0,0.0,MATCH,,
+txn_00039,2026-05-12,client_b,off_ramp_standard,off_ramp,,completed,500000.0,USDC,USD,250.0,250.0,0.0,MATCH,,intro window flat Tier II
+txn_00031,2026-05-13,client_b,pass_through,inbound_deposit,ach_standard,completed,700000.0,USD,USD,0.4,0.4,0.0,MATCH,,
+txn_00036,2026-05-15,client_b,on_ramp,on_ramp,,completed,700000.0,USD,USDC,350.0,350.0,0.0,MATCH,,intro window flat Tier II
+txn_00040,2026-05-15,client_b,reserve,reserve_deposit,,completed,9995.0,USD,USD,0.0,0.0,0.0,MATCH,,"reserve held, not revenue"
+txn_00032,2026-05-18,client_b,pass_through,inbound_deposit,ach_same_day,completed,800000.0,USD,USD,0.75,0.75,0.0,MATCH,,
+txn_00037,2026-05-20,client_b,on_ramp,on_ramp,,completed,300000.0,USD,USDC,150.0,150.0,0.0,MATCH,,intro window flat Tier II
+txn_00033,2026-05-22,client_b,pass_through,inbound_deposit,wire_domestic,completed,3450000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00041,2026-05-06,client_c,pass_through,inbound_deposit,fednow,completed,30000.0,USD,USD,0.6,0.6,0.0,MATCH,,
+txn_00042,2026-05-08,client_c,pass_through,inbound_deposit,ach_standard,completed,100000.0,USD,USD,0.4,0.4,0.0,MATCH,,
+txn_00043,2026-05-10,client_c,pass_through,inbound_deposit,ach_same_day,completed,80000.0,USD,USD,0.75,0.75,0.0,MATCH,,
+txn_00044,2026-05-12,client_c,pass_through,inbound_deposit,wire_domestic,completed,250000.0,USD,USD,15.0,15.0,0.0,MATCH,,
+txn_00045,2026-05-14,client_c,pass_through,inbound_deposit,ach_standard,completed,80000.0,USD,USD,0.4,0.4,0.0,MATCH,,
+txn_00048,2026-05-15,client_c,on_ramp,on_ramp,,completed,100000.0,USD,USDC,800.0,800.0,0.0,MATCH,pricing_gap_pending_Q1_client_c_on_ramp_rate,
+txn_00046,2026-05-16,client_c,pass_through,inbound_deposit,fednow,completed,20000.0,USD,USD,0.6,0.6,0.0,MATCH,,
+txn_00050,2026-05-19,client_c,off_ramp_standard,off_ramp,,completed,50000.0,USDC,USD,60.0,60.0,0.0,MATCH,,
+txn_00049,2026-05-20,client_c,on_ramp,on_ramp,,completed,100000.0,USD,USDC,800.0,800.0,0.0,MATCH,pricing_gap_pending_Q1_client_c_on_ramp_rate,
+txn_00047,2026-05-22,client_c,refund,refund,ach_standard,completed,-20000.0,USD,USD,-0.4,-0.4,0.0,MATCH,,refund = customer did not proceed; pass-through reversed (Q5)

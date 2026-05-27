@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0",
+  "as_of_date": "2026-05-26",
+  "reconciliation_window": {
+    "start": "2026-04-26",
+    "end": "2026-05-26",
+    "note": "30-day window ending today; matches Transactions sample (50 rows)."
+  },
+  "domain_rules": {
+    "kira_does_not_do_fiat_to_fiat": true,
+    "reserve_is_not_revenue": true,
+    "pass_through_fees_are_revenue": true,
+    "swift_off_ramp_has_independent_tier_ladder": true
+  },
+  "resolved_questions": [
+    {
+      "id": "Q1_client_c_on_ramp_rate",
+      "owner": "@Nicolle",
+      "status": "PENDING_INVESTIGATION",
+      "response": "Potential bug — Client C rate is significantly higher than A/B (0.8% vs 0.12%). Needs further investigation.",
+      "current_treatment": "Use 0.8% as literally written for expected_fee calculation; keep pricing_gap_pending_Q1 flag on every Client C on-ramp txn. Quantify exposure if rate were 0.08% as 'potential refund liability'."
+    },
+    {
+      "id": "Q2_what_counts_toward_monthly_minimum",
+      "owner": "@Nicolle",
+      "status": "RESOLVED",
+      "response": "Includes VA inbound volume (bank fee + pass-through), on-ramps, off-ramps, SWIFT. EXCLUDES onboarding.",
+      "current_treatment": "Floor composition = VA bank fee + pass-through + on-ramp + off-ramp std + off-ramp SWIFT + bank_platform_fee (if billable). Onboarding excluded. Reserve excluded (not revenue)."
+    },
+    {
+      "id": "Q3_tier_blending_scope",
+      "owner": "@Nicolle",
+      "status": "RESOLVED",
+      "response": "Tier-blending applies to inbound volume only (i.e., VA bank fee).",
+      "current_treatment": "VA bank fee = tier-blended on cumulative monthly inbound volume. On-ramp / off-ramp std / off-ramp SWIFT = per-txn flat rate at the tier indicated by the cumulative monthly volume in that bucket at the START of the txn (no blending across the txn).",
+      "impact_on_sample": "No client crossed an on/off-ramp tier threshold in this 30-day sample, so per-txn revenue numbers do not change. Spec is now correct for future months."
+    },
+    {
+      "id": "Q4_rail_enum_strictness_and_failed_fee_policy",
+      "owner": "@Diego",
+      "status": "RESOLVED_AS_GAP",
+      "response": "(rail) Document as issue — no clear answer on whether rail=`wire` is domestic or international. (failed) When a transaction fails, no additional fees are charged beyond what was already recorded.",
+      "current_treatment": "(a) txn_00008 rail=`wire`: do NOT auto-resolve. expected_fee = null, reconcile_status = DATA_GAP. Still count toward VA inbound volume since deposit completed. (b) Failed txns: expected_fee = $0; do NOT count toward volume buckets."
+    },
+    {
+      "id": "Q5_failed_vs_returned_vs_refund_fee_policy",
+      "owner": "@Diego + @Nicolle clarification",
+      "status": "RESOLVED with terminology fix",
+      "response": "Failed = no additional fees beyond what was already recorded. RETURNED (payment sent back BY THE BANK) = same fee charged AGAIN (e.g., $15 wire returned -> additional $15, total $30 in fees). REFUND (customer chose not to proceed, funds returned to customer) = original pass-through fee is REVERSED (customer didn't consume the service).",
+      "terminology_correction": "Earlier I conflated 'refund' and 'returned'. They are DIFFERENT events with opposite fee treatment.",
+      "current_treatment": {
+        "refund_rows_txn_00016_txn_00047": "Recorded as -$0.40 (reversal of original ACH pass-through). This IS the correct treatment for a refund per the resolved policy. Reclassified from pricing_gap_refund_policy_violation -> MATCH. Removed the flag.",
+        "returned_rows": "None observed in the 30-day sample. Either (a) no returns occurred, or (b) the DB schema lacks a distinct transaction_type for returned and they are silently mixed with another type. Flag as schema_gap_no_returned_transaction_type for follow-up with @Diego."
+      }
+    }
+  ],
+  "remaining_open_questions": [],
+  "closed_questions_followup_resolutions": [
+    {
+      "id": "Q6_returned_txn_schema",
+      "owner": "@Diego",
+      "status": "RESOLVED",
+      "response": "For this report, there were no transactions with transaction_type='returned'.",
+      "current_treatment": "No revenue impact in window. Document as low-priority schema observation: confirm 'returned' is a first-class enum value distinct from failed/refund so future returns are billable per Q5 clarification."
+    },
+    {
+      "id": "Q7_va_bank_fee_disbursement_pattern",
+      "owner": "@Diego",
+      "status": "RESOLVED — CONFIRMED REVENUE GAP",
+      "response": "Clients B and C do not have a fee_disbursement row. Finding should be documented.",
+      "current_treatment": "Bottom-up VA bank fee calculation IS the correct expected revenue for Clients B and C. Recorded revenue = $0 (no disbursement row in DB). Delta = $6,000 (B) and $864 (C) is a confirmed revenue-leak gap. Per-client summary already books expected revenue correctly; gap doc captures the DB-side miss."
+    }
+  ],
+  "clients": {
+    "client_a": {
+      "effective_date": "2025-03-15",
+      "month_number_as_of_window_end": 14,
+      "ramp_up_status": "complete (Month 13+ schedule applies)",
+      "intro_window": null,
+      "discount_modifiers": {
+        "subscriber_owned_entity_discount_bps_on_va_bank_fee": -2,
+        "applied_in_sample": false,
+        "note": "No subsidiary flag in the txn schema => cannot tell which (if any) inbounds qualify. Schema gap."
+      },
+      "products": {
+        "virtual_account_bank_fee": {
+          "type": "tiered_percentage_on_monthly_va_volume",
+          "tier_blended": true,
+          "basis": "completed inbound_deposit USD volume in the month",
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0008 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0007 },
+            { "min": 30000000, "max": null,     "rate": 0.0004 }
+          ]
+        },
+        "pass_through_per_txn_fixed_usd": {
+          "fednow": 0.60,
+          "ach_same_day": 0.75,
+          "ach_standard": 0.40,
+          "wire_domestic": 15.00,
+          "wire_international": 30.00
+        },
+        "on_ramp": {
+          "type": "tiered_percentage_on_monthly_on_ramp_volume",
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0012 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0006 },
+            { "min": 30000000, "max": null,     "rate": 0.0003 }
+          ]
+        },
+        "off_ramp_standard": {
+          "type": "tiered_percentage_on_monthly_off_ramp_std_volume",
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0015 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0010 },
+            { "min": 30000000, "max": null,     "rate": 0.0003 }
+          ]
+        },
+        "off_ramp_swift": {
+          "type": "tiered_percentage_on_monthly_off_ramp_swift_volume",
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "independent_volume_bucket": true,
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0025 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0015 },
+            { "min": 30000000, "max": null,     "rate": 0.0010 }
+          ]
+        }
+      },
+      "monthly_minimum": {
+        "schedule_by_month": {
+          "1-2": 0, "3": 2995, "4": 3995, "5": 4995, "6": 5995,
+          "7": 6995, "8": 7995, "9": 8995, "10-12": 9995, "13+": 13995
+        },
+        "applicable_floor_usd_this_window": 13995,
+        "what_counts_toward_floor": "va_bank_fee + pass_through + on_ramp + off_ramp_std + off_ramp_swift + bank_platform_fee (Q2 RESOLVED)"
+      },
+      "onboarding_setup": {
+        "amount_usd": 995,
+        "billable_in_window": false,
+        "reason": "Effective 2025-03-15; window starts 2026-04-26 => well outside 30-day onboarding window."
+      },
+      "bank_platform_fee": { "waived": true, "amount_usd": 0 },
+      "reserve": { "applies": false }
+    },
+    "client_b": {
+      "effective_date": "2026-04-10",
+      "month_number_as_of_window_end": 2,
+      "ramp_up_status": "inside 3-month intro Tier II window (2026-04-10 -> 2026-07-10)",
+      "intro_window": {
+        "start": "2026-04-10",
+        "end": "2026-07-10",
+        "effect": "All tiered % products price at Tier II rate flat (no tier-blending, no volume threshold) during the window.",
+        "applies_to": ["virtual_account_bank_fee", "on_ramp", "off_ramp_standard", "off_ramp_swift"]
+      },
+      "products": {
+        "virtual_account_bank_fee": {
+          "type": "tiered_percentage_on_monthly_va_volume",
+          "tier_blended": false,
+          "effective_rate_during_intro_window": 0.0005,
+          "basis": "completed inbound_deposit USD volume in the month",
+          "tiers_usd_post_intro": [
+            { "min": 0,       "max": 5000000,  "rate": 0.0008 },
+            { "min": 5000000, "max": 15000000, "rate": 0.0005 },
+            { "min": 15000000,"max": null,     "rate": 0.0004 }
+          ]
+        },
+        "pass_through_per_txn_fixed_usd": {
+          "fednow": 0.60,
+          "ach_same_day": 0.75,
+          "ach_standard": 0.40,
+          "wire_domestic": 15.00,
+          "wire_international": 30.00
+        },
+        "on_ramp": {
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "effective_rate_during_intro_window": 0.0005,
+          "tiers_usd_post_intro": [
+            { "min": 0,       "max": 5000000,  "rate": 0.0012 },
+            { "min": 5000000, "max": 15000000, "rate": 0.0005 },
+            { "min": 15000000,"max": null,     "rate": 0.0003 }
+          ]
+        },
+        "off_ramp_standard": {
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "effective_rate_during_intro_window": 0.0005,
+          "tiers_usd_post_intro": [
+            { "min": 0,       "max": 5000000,  "rate": 0.0012 },
+            { "min": 5000000, "max": 15000000, "rate": 0.0005 },
+            { "min": 15000000,"max": null,     "rate": 0.0003 }
+          ]
+        },
+        "off_ramp_swift": {
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "effective_rate_during_intro_window": 0.0005,
+          "independent_volume_bucket": true,
+          "tiers_usd_post_intro": [
+            { "min": 0,       "max": 5000000,  "rate": 0.0020 },
+            { "min": 5000000, "max": 15000000, "rate": 0.0005 },
+            { "min": 15000000,"max": null,     "rate": 0.0004 }
+          ]
+        }
+      },
+      "monthly_minimum": {
+        "schedule_by_month": { "1": 0, "2-12": 4995, "13+": 8995 },
+        "applicable_floor_usd_this_window": 4995,
+        "what_counts_toward_floor": "va_bank_fee + pass_through + on_ramp + off_ramp_std + off_ramp_swift + bank_platform_fee (Q2 RESOLVED)"
+      },
+      "onboarding_setup": { "waived": true, "amount_usd": 0 },
+      "bank_platform_fee": { "waived": true, "amount_usd": 0 },
+      "reserve": {
+        "applies": true,
+        "amount_usd": 9995,
+        "is_revenue": false,
+        "note": "txn_00040 confirms reserve booked. Held, not revenue."
+      }
+    },
+    "client_c": {
+      "effective_date": "2026-05-05",
+      "month_number_as_of_window_end": 1,
+      "ramp_up_status": "Month 1 (min $0)",
+      "intro_window": null,
+      "products": {
+        "virtual_account_bank_and_platform_combined": {
+          "type": "tiered_percentage_on_monthly_va_volume",
+          "tier_blended": true,
+          "note": "Single tiered fee replaces separate bank fee + platform fee.",
+          "basis": "completed inbound_deposit USD volume in the month",
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0016 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0006 },
+            { "min": 30000000, "max": null,     "rate": 0.0004 }
+          ]
+        },
+        "pass_through_per_txn_fixed_usd": {
+          "fednow": 0.60,
+          "ach_same_day": 0.75,
+          "ach_standard": 0.40,
+          "wire_domestic": 15.00,
+          "wire_international": "NOT_LISTED_IN_TERM_SHEET",
+          "note": "Term sheet omits wire_international row. Sample has no wire_international for Client C, so non-blocking — but flag as schema/pricing gap if such txn appears."
+        },
+        "on_ramp": {
+          "type": "tiered_percentage_on_monthly_on_ramp_volume",
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "tiers_usd_as_written": [
+            { "min": 0,        "max": 15000000, "rate": 0.0080, "flag": "PENDING_Q1_likely_bug_vs_0.0008" },
+            { "min": 15000000, "max": 30000000, "rate": 0.0006 },
+            { "min": 30000000, "max": null,     "rate": 0.0004 }
+          ]
+        },
+        "off_ramp_standard": {
+          "type": "tiered_percentage_on_monthly_off_ramp_std_volume",
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0012 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0010 },
+            { "min": 30000000, "max": null,     "rate": 0.0005 }
+          ]
+        },
+        "off_ramp_swift": {
+          "type": "tiered_percentage_on_monthly_off_ramp_swift_volume",
+          "tier_blended": false,
+          "blending_rule": "per_txn_flat_at_start_of_txn_tier",
+          "independent_volume_bucket": true,
+          "tiers_usd": [
+            { "min": 0,        "max": 15000000, "rate": 0.0025 },
+            { "min": 15000000, "max": 30000000, "rate": 0.0015 },
+            { "min": 30000000, "max": null,     "rate": 0.0010 }
+          ]
+        }
+      },
+      "monthly_minimum": {
+        "schedule_by_month": { "1-2": 0, "3-12": 4995, "13+": 8995 },
+        "applicable_floor_usd_this_window": 0,
+        "what_counts_toward_floor": "va_bank_fee + pass_through + on_ramp + off_ramp_std + off_ramp_swift + bank_platform_fee (Q2 RESOLVED) — floor is $0 in window so non-binding"
+      },
+      "onboarding_setup": {
+        "amount_usd": 995,
+        "billable_in_window": true,
+        "reason": "Effective 2026-05-05; within 30-day window => billable."
+      },
+      "bank_platform_fee": { "waived": true, "amount_usd": 0 },
+      "reserve": { "waived": true, "applies": false }
+    }
+  },
+  "agent_execution_contract": {
+    "input": "transaction row + client_id + reconciliation_window",
+    "decision_steps": [
+      "1. Resolve client pricing config (this file).",
+      "2. Determine product line from transaction_type + rail + fee_type.",
+      "3. If client is inside intro_window and product is tiered_percentage => apply effective_rate_during_intro_window (flat).",
+      "4. Else: compute running monthly volume in same bucket BEFORE this txn; apply tier-blended math if applicable.",
+      "5. Compute expected_fee. Compare to recorded_fee. Compute delta_usd.",
+      "6. Status: MATCH (|delta| < $0.01), UNDERCHARGE (recorded < expected), OVERCHARGE (recorded > expected), MISSING (recorded null), DATA_GAP (cannot compute)."
+    ],
+    "human_in_the_loop_escalation": [
+      "Any txn with fiat-to-fiat implication (currency_source != currency_destination AND neither is USDT/USDC).",
+      "Any txn with status=failed AND recorded_fee != 0.",
+      "Any rail value not in enum.",
+      "Any pricing_gap with |delta_usd| > $50.",
+      "Any open_questions_blocking_full_reconciliation entry that affects this txn."
+    ]
+  }
+}
